@@ -1,0 +1,6 @@
+{
+  "name": "RoofWell",
+  "description": "School Rainwater & WASH Resilience Planner — Turn school rooftops into dry-season water security using real 365-day rainfall data.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

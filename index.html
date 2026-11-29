@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoofWell — School Rainwater & WASH Resilience Planner</title>
+  <meta name="description" content="Turn school rooftops into dry-season water security using real 365-day rainfall data. 100% deterministic hydrological modeling for SDG 6, SDG 4, and SDG 13.">
+  <meta property="og:title" content="RoofWell — School Rainwater & WASH Resilience Planner">
+  <meta property="og:description" content="Turn school rooftops into dry-season water security using real 365-day rainfall data.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- External CDNs: Leaflet & Chart.js -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <!-- Main Application Shell -->
+  <div id="app-shell">
+
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-group">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <path d="M12 11c-1.5 2-2.5 3.5-2.5 5a2.5 2.5 0 0 0 5 0c0-1.5-1-3-2.5-5z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>RoofWell</h1>
+            <p>School Rainwater & WASH Resilience Planner — Real 365-Day Hydrological Data</p>
+          </div>
+        </div>
+
+        <div class="sdg-badges">
+          <span class="sdg-tag sdg-6" title="Target 6.1 Safe Drinking Water, Target 6.2 Sanitation & Hygiene, Target 6.4 Water-Use Efficiency">
+            ● SDG 6 Clean Water
+          </span>
+          <span class="sdg-tag sdg-4" title="Target 4.a Safe, inclusive, and effective school WASH learning environments">
+            ● SDG 4 Safe Schools
+          </span>
+          <span class="sdg-tag sdg-13" title="Target 13.1 Resilience & adaptive capacity to climate hazards and drought">
+            ● SDG 13 Climate Action
+          </span>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-methodology" class="btn" type="button" aria-haspopup="dialog">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            Methodology & Formulas
+          </button>
+          <button id="btn-share-link" class="btn" type="button" aria-label="Copy shareable plan link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+            Share Link
+          </button>
+          <button id="btn-print" class="btn btn-primary" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            Print / Save Proposal
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Location & Scenario Bar -->
+    <div class="location-bar">
+      <div class="location-bar-inner">
+        <div class="preset-pills" role="radiogroup" aria-label="School Location Presets">
+          <span class="preset-pill-label">Global Presets:</span>
+          <button id="preset-jaipur" class="preset-btn active" role="radio" aria-checked="true" data-preset="jaipur" type="button">
+            Jaipur Govt. School (India)
+          </button>
+          <button id="preset-capetown" class="preset-btn" role="radio" aria-checked="false" data-preset="capetown" type="button">
+            Cape Town Primary (S. Africa)
+          </button>
+          <button id="preset-nairobi" class="preset-btn" role="radio" aria-checked="false" data-preset="nairobi" type="button">
+            Nairobi Community (Kenya)
+          </button>
+          <button id="preset-lima" class="preset-btn" role="radio" aria-checked="false" data-preset="lima" type="button">
+            Lima Coastal (Peru)
+          </button>
+        </div>
+
+        <div class="status-badge-group">
+          <div id="status-badge" class="status-badge live" aria-live="polite">
+            <span class="badge-dot" style="display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor;"></span>
+            <span id="status-badge-text">Initializing Hydrological Baseline...</span>
+          </div>
+          <div class="annual-rain-metric">
+            Annual Rainfall: <strong id="annual-rain-val">637.0 mm/yr</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Interactive Map Drawer -->
+    <section class="map-section" aria-label="Interactive Map and Coordinates">
+      <div class="map-card">
+        <div class="map-header">
+          <span id="location-display-name">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            Active Location: Jaipur Govt. School, Rajasthan, India (Semi-Arid Monsoon)
+          </span>
+          <button id="btn-toggle-map" class="map-toggle-btn" type="button" aria-expanded="true">
+            Hide Map ▲
+          </button>
+        </div>
+        <div id="map-drawer-body" class="map-body">
+          <div id="map-container" role="application" aria-label="World map. Click to place school pin and query 365-day rainfall archive."></div>
+          <div class="map-controls-panel">
+            <div>
+              <p class="location-hint" style="margin-bottom: 0.5rem;">
+                Click anywhere on the map or input exact coordinates to query Open-Meteo's historical ERA5 reanalysis archive:
+              </p>
+              <div class="coord-inputs-row">
+                <div class="input-mini-group">
+                  <label for="input-lat">Latitude (°N/S)</label>
+                  <input id="input-lat" type="number" step="0.0001" value="26.9124">
+                </div>
+                <div class="input-mini-group">
+                  <label for="input-lon">Longitude (°E/W)</label>
+                  <input id="input-lon" type="number" step="0.0001" value="75.7873">
+                </div>
+              </div>
+            </div>
+            <div class="map-actions">
+              <button id="btn-load-coords" class="btn btn-primary" type="button">
+                Fetch Rainfall for Coords
+              </button>
+              <button id="btn-geo" class="btn" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="22" y1="12" x2="18" y2="12"/>
+                  <line x1="6" y1="12" x2="2" y2="12"/>
+                  <line x1="12" y1="6" x2="12" y2="2"/>
+                  <line x1="12" y1="22" x2="12" y2="18"/>
+                </svg>
+                Use My Location
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+
+      <!-- LEFT COLUMN: School & Cistern Controls -->
+      <aside class="control-panel" aria-label="School and Cistern Configuration Parameters">
+
+        <!-- Section 1: Rooftop Catchment -->
+        <div class="panel-section">
+          <h2 class="section-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+            1. Rooftop Catchment
+          </h2>
+
+          <div class="control-field">
+            <div class="control-header">
+              <label for="slider-roof-area">Rooftop Catchment Area</label>
+              <span class="control-val tabular"><span id="val-roof-area">400</span> m²</span>
+            </div>
+            <input id="slider-roof-area" class="range-slider" type="range" min="50" max="2000" step="10" value="400">
+            <div class="chips-row">
+              <button type="button" class="chip-btn" data-roof="200">200 m² (Small)</button>
+              <button type="button" class="chip-btn" data-roof="400">400 m² (Medium)</button>
+              <button type="button" class="chip-btn" data-roof="600">600 m² (Large)</button>
+              <button type="button" class="chip-btn" data-roof="1000">1000 m² (Block)</button>
+            </div>
+            <p class="field-hint">Total horizontal projection of roof gutters connected to cistern.</p>
+          </div>
+
+          <div class="control-field">
+            <div class="control-header">
+              <label for="select-roof-type">Roof Surface Material (Runoff Coeff. C<sub>r</sub>)</label>
+            </div>
+            <select id="select-roof-type" class="select-input">
+              <option value="metal" selected>Corrugated Metal (Cᵣ = 0.85)</option>
+              <option value="concrete">Concrete / Cement (Cᵣ = 0.80)</option>
+              <option value="tile">Clay Tile (Cᵣ = 0.75)</option>
+              <option value="gravel">Gravel / Flat (Cᵣ = 0.60)</option>
+            </select>
+            <p class="field-hint">Smoother impermeable surfaces harvest higher percentages of rainfall.</p>
+          </div>
+
+          <div class="control-field">
+            <div class="control-header">
+              <label>First-Flush Contaminant Diversion</label>
+              <span id="val-first-flush" class="control-val tabular">1 mm</span>
+            </div>
+            <div class="segmented-group" role="group" aria-label="First-flush diversion depth">
+              <button id="btn-flush-0" class="segmented-btn" type="button" data-flush="0">0 mm (Raw)</button>
+              <button id="btn-flush-1" class="segmented-btn active" type="button" data-flush="1">1 mm (Standard)</button>
+              <button id="btn-flush-2" class="segmented-btn" type="button" data-flush="2">2 mm (Dusty Zone)</button>
+            </div>
+            <p class="field-hint">Diverts initial dust, bird droppings, and debris before water enters tank.</p>
+          </div>
+        </div>
+
+        <!-- Section 2: School WASH Schedule -->
+        <div class="panel-section">
+          <h2 class="section-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            2. School WASH Schedule
+          </h2>
+
+          <div class="control-field">
+            <div class="control-header">
+              <label for="slider-students">Students & Staff</label>
+              <span class="control-val tabular"><span id="val-students">250</span> people</span>
+            </div>
+            <input id="slider-students" class="range-slider" type="range" min="20" max="1500" step="10" value="250">
+            <p class="field-hint">Daily student population reliant on safe school water facilities.</p>
+          </div>
+
+          <div class="control-field">
+            <div class="control-header">
+              <label for="slider-demand">Daily WASH Target per Student</label>
+              <span class="control-val tabular"><span id="val-demand">5</span> L/person/day</span>
+            </div>
+            <div class="chips-row" style="margin-bottom: 0.35rem;">
+              <button type="button" class="chip-btn" data-demand="3">3 L (Drinking Only)</button>
+              <button type="button" class="chip-btn" data-demand="5">5 L (Drinking + Hygiene)</button>
+              <button type="button" class="chip-btn" data-demand="10">10 L (Full WASH + Toilets)</button>
+            </div>
+            <input id="slider-demand" class="range-slider" type="range" min="2" max="15" step="1" value="5">
+            <p class="field-hint">WHO/UNICEF recommends 5 L/day for day school drinking and handwashing.</p>
+          </div>
+
+          <div class="control-field">
+            <div class="control-header">
+              <label>School Operating Days</label>
+              <span id="val-days-per-week" class="control-val">6 Days/Wk</span>
+            </div>
+            <div class="segmented-group" role="group" aria-label="School days per week">
+              <button id="btn-days-5" class="segmented-btn" type="button" data-days="5">5 Days (Mon–Fri)</button>
+              <button id="btn-days-6" class="segmented-btn active" type="button" data-days="6">6 Days (Mon–Sat)</button>
+            </div>
+            <p class="field-hint">Weekend days have zero school demand, allowing cistern recharge.</p>
+          </div>
+
+          <div class="control-field">
+            <div class="control-header">
+              <label for="select-break-month">Annual Vacation / Recess Month</label>
+            </div>
+            <select id="select-break-month" class="select-input">
+              <option value="0">None (Year-Round Operations)</option>
+              <option value="1">January Recess</option>
+              <option value="2">February Recess</option>
+              <option value="3">March Recess</option>
+              <option value="4">April Recess</option>
+              <option value="5" selected>May Recess (Monsoon / Summer)</option>
+              <option value="6">June Recess</option>
+              <option value="7">July Recess</option>
+              <option value="8">August Recess</option>
+              <option value="9">September Recess</option>
+              <option value="10">October Recess</option>
+              <option value="11">November Recess</option>
+              <option value="12">December Recess</option>
+            </select>
+            <p class="field-hint">Zero school demand during recess month allows the tank to fill for terms.</p>
+          </div>
+        </div>
+
+        <!-- Section 3: Cistern & Stress-Test -->
+        <div class="panel-section">
+          <h2 class="section-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            </svg>
+            3. Cistern & Stress-Test
+          </h2>
+
+          <div class="control-field">
+            <div class="control-header">
+              <label for="slider-tank-capacity">Cistern Storage Capacity</label>
+              <span class="control-val tabular"><span id="val-tank-capacity">25,000</span> L (<span id="val-tank-kl">25.0</span> kL)</span>
+            </div>
+            <input id="slider-tank-capacity" class="range-slider" type="range" min="2000" max="100000" step="1000" value="25000">
+            <p class="field-hint">Usable rainwater storage tank or masonry cistern volume.</p>
+          </div>
+
+          <!-- WASH Conservation Toggle -->
+          <div class="toggle-row">
+            <div class="toggle-label">
+              <span class="toggle-title">Low-Flow Taps & Leak Audits</span>
+              <span class="toggle-sub">-15% WASH demand via aerators & tap repairs</span>
+            </div>
+            <label class="switch" for="toggle-conservation">
+              <input type="checkbox" id="toggle-conservation">
+              <span class="slider-round"></span>
+            </label>
+          </div>
+
+          <!-- Carryover Storage Toggle -->
+          <div class="toggle-row">
+            <div class="toggle-label">
+              <span class="toggle-title">Year 2+ Steady-State Carryover</span>
+              <span class="toggle-sub">Carry end-of-year storage into Day 1 (S<sub>0</sub> > 0)</span>
+            </div>
+            <label class="switch" for="toggle-carryover">
+              <input type="checkbox" id="toggle-carryover" checked>
+              <span class="slider-round"></span>
+            </label>
+          </div>
+
+          <!-- Drought Stress Test -->
+          <div class="control-field">
+            <div class="control-header">
+              <label>Hypothetical Drought Stress-Test</label>
+              <span id="val-drought" class="control-val">Baseline (0%)</span>
+            </div>
+            <div class="segmented-group" role="group" aria-label="Drought reduction factor">
+              <button id="btn-drought-0" class="segmented-btn active" type="button" data-drought="0">Baseline (0%)</button>
+              <button id="btn-drought-20" class="segmented-btn" type="button" data-drought="0.20">-20% Drier Year</button>
+              <button id="btn-drought-40" class="segmented-btn" type="button" data-drought="0.40">-40% Severe Drought</button>
+            </div>
+            <p class="field-hint">Hypothetical climate stress-test: simulates cistern performance during deficit years.</p>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- RIGHT COLUMN: Engineering Dashboard & Visuals -->
+      <section class="dashboard-view" aria-label="Hydrological Engineering Dashboard">
+
+        <!-- 4 Hero KPI Cards -->
+        <div class="kpi-grid">
+
+          <!-- KPI 1: Resilience Score -->
+          <div class="kpi-card score-card" id="card-resilience-score">
+            <div class="kpi-label">
+              <span>Water Resilience Score</span>
+              <button id="btn-score-info" class="info-tooltip-btn" type="button" aria-label="View score formula breakdown" title="Click for formula breakdown">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="16" x2="12" y2="12"/>
+                  <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+              </button>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-number tabular" id="kpi-score-val">88</span>
+              <span class="kpi-unit">/ 100</span>
+              <span id="kpi-score-badge" class="score-badge" style="background: var(--accent-teal-soft); color: var(--accent-teal);">High</span>
+            </div>
+            <p class="kpi-subtext" id="kpi-score-sub">Balanced coverage, reliability & utilization</p>
+
+            <!-- Score breakdown popover -->
+            <div id="score-breakdown-popover" class="popover-container" role="tooltip">
+              <strong style="display:block; margin-bottom: 0.35rem; color: var(--text-primary);">Resilience Score Formula Breakdown:</strong>
+              <div style="font-family:'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-secondary); line-height: 1.6;">
+                <div>• Demand Coverage (55%): <span id="popover-cov" class="tabular">0%</span></div>
+                <div>• Service Reliability (25%): <span id="popover-rel" class="tabular">0%</span></div>
+                <div>• Harvest Utilization (20%): <span id="popover-utl" class="tabular">0%</span></div>
+              </div>
+              <p style="font-size: 0.65rem; color: var(--text-muted); margin-top: 0.4rem;">
+                Weighted index prioritizing full school day coverage during dry periods.
+              </p>
+            </div>
+          </div>
+
+          <!-- KPI 2: Covered School Days -->
+          <div class="kpi-card">
+            <div class="kpi-label">School Days Covered</div>
+            <div class="kpi-value-row">
+              <span class="kpi-number tabular" id="kpi-days-val">228</span>
+              <span class="kpi-unit" id="kpi-days-total">/ 260 days</span>
+            </div>
+            <p class="kpi-subtext"><span id="kpi-days-pct" class="tabular">87.7%</span> of school year with 100% WASH service</p>
+          </div>
+
+          <!-- KPI 3: Usable Rainwater Delivered -->
+          <div class="kpi-card">
+            <div class="kpi-label">Usable Rainwater Delivered</div>
+            <div class="kpi-value-row">
+              <span class="kpi-number tabular" id="kpi-delivered-val">285,000</span>
+              <span class="kpi-unit">L/yr</span>
+            </div>
+            <p class="kpi-subtext"><span id="kpi-demand-pct" class="tabular">87.7%</span> of total school annual WASH demand</p>
+          </div>
+
+          <!-- KPI 4: Overflow Lost -->
+          <div class="kpi-card">
+            <div class="kpi-label">Overflow Lost</div>
+            <div class="kpi-value-row">
+              <span class="kpi-number tabular" id="kpi-overflow-val">42,500</span>
+              <span class="kpi-unit">L/yr</span>
+            </div>
+            <p class="kpi-subtext">+ <span id="kpi-diverted-val" class="tabular">4,200</span> L first-flush diverted to drainage</p>
+          </div>
+
+        </div>
+
+        <!-- Interactive Cross-Section Card -->
+        <div class="visual-card">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <h2>Architectural Cross-Section & Monthly Rainwater Flow</h2>
+              <p>Simulating catchment from school roof to first-flush chamber, cistern storage, and WASH taps</p>
+            </div>
+          </div>
+
+          <!-- SVG Architectural Cross-Section -->
+          <div class="svg-canvas-wrapper">
+            <svg id="blueprint-svg" viewBox="0 0 820 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architectural diagram showing school roof catchment, first flush diverter, cistern tank with animated water level, overflow drain, and school WASH tap.">
+              <defs>
+                <!-- Architectural grid pattern -->
+                <pattern id="archGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#E2E8F0" stroke-width="0.7"/>
+                </pattern>
+                <!-- Water gradient -->
+                <linearGradient id="tankWaterGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.9"/>
+                  <stop offset="100%" stop-color="#0284C7" stop-opacity="0.95"/>
+                </linearGradient>
+                <!-- Concrete/Steel Texture -->
+                <linearGradient id="metalRoofGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#94A3B8"/>
+                  <stop offset="50%" stop-color="#CBD5E1"/>
+                  <stop offset="100%" stop-color="#94A3B8"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Subtle Background Blueprint Grid -->
+              <rect width="820" height="340" fill="url(#archGrid)" />
+
+              <!-- Ground Horizon Line -->
+              <line x1="20" y1="290" x2="800" y2="290" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 2"/>
+              <text x="30" y="306" font-family="'Inter', sans-serif" font-size="9" fill="#94A3B8" font-weight="600">GROUND LEVEL (PLINTH)</text>
+
+              <!-- Raindrop Particles Group (Animated via JS) -->
+              <g id="svg-raindrops-group" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" opacity="0.8">
+                <!-- Injected dynamically in app.js based on monthly rainfall -->
+              </g>
+
+              <!-- School Building Structure -->
+              <g id="svg-school-building">
+                <!-- School wall -->
+                <rect x="50" y="110" width="220" height="180" fill="#F8FAFC" stroke="#64748B" stroke-width="2"/>
+                <!-- Windows and Door -->
+                <rect x="75" y="140" width="45" height="55" fill="#E2E8F0" stroke="#64748B" stroke-width="1.5"/>
+                <line x1="97" y1="140" x2="97" y2="195" stroke="#64748B" stroke-width="1"/>
+                <line x1="75" y1="167" x2="120" y2="167" stroke="#64748B" stroke-width="1"/>
+
+                <rect x="145" y="140" width="45" height="55" fill="#E2E8F0" stroke="#64748B" stroke-width="1.5"/>
+                <line x1="167" y1="140" x2="167" y2="195" stroke="#64748B" stroke-width="1"/>
+                <line x1="145" y1="167" x2="190" y2="167" stroke="#64748B" stroke-width="1"/>
+
+                <!-- School Classroom Door -->
+                <rect x="210" y="190" width="40" height="100" fill="#E2E8F0" stroke="#64748B" stroke-width="1.5"/>
+                <circle cx="218" cy="240" r="2" fill="#334155"/>
+                <text x="75" y="128" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#475569">PRIMARY SCHOOL CLASSROOM</text>
+              </g>
+
+              <!-- Sloped Rooftop Catchment -->
+              <g id="svg-roof">
+                <!-- Sloped Roof Polygon -->
+                <polygon points="35,110 160,50 285,110" fill="url(#metalRoofGrad)" stroke="#334155" stroke-width="2.5"/>
+                <!-- Roof ridges -->
+                <line x1="60" y1="98" x2="160" y2="50" stroke="#64748B" stroke-width="1"/>
+                <line x1="90" y1="83" x2="160" y2="50" stroke="#64748B" stroke-width="1"/>
+                <line x1="230" y1="83" x2="160" y2="50" stroke="#64748B" stroke-width="1"/>
+                <line x1="260" y1="98" x2="160" y2="50" stroke="#64748B" stroke-width="1"/>
+                <!-- Gutter at eave -->
+                <path d="M 285 106 Q 288 118 296 118 L 302 118 Q 306 106 304 104 Z" fill="#0284C7" stroke="#0369A1" stroke-width="1.5"/>
+                <text x="160" y="42" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#0369A1" text-anchor="middle">ROOFTOP CATCHMENT (<tspan id="svg-roof-area-text">400</tspan> m²)</text>
+              </g>
+
+              <!-- Downspout & First-Flush Diverter Assembly -->
+              <g id="svg-conveyance">
+                <!-- Gutter downspout pipe -->
+                <path d="M 296 118 L 296 170 L 330 170 L 330 200" fill="none" stroke="#0284C7" stroke-width="6" stroke-linejoin="round"/>
+                
+                <!-- First-flush vertical chamber pipe -->
+                <rect x="325" y="200" width="10" height="75" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+                <!-- Floating ball seal -->
+                <circle cx="330" cy="265" r="4" fill="#0284C7"/>
+                <!-- Drain valve at bottom of first flush -->
+                <line x1="324" y1="275" x2="336" y2="275" stroke="#B45309" stroke-width="2"/>
+                <text x="330" y="295" font-family="'Inter', sans-serif" font-size="8" font-weight="600" fill="#64748B" text-anchor="middle">FIRST-FLUSH</text>
+
+                <!-- Pipe inlet into Cistern Tank (T-junction above first flush) -->
+                <path d="M 330 215 L 390 215" fill="none" stroke="#0284C7" stroke-width="5"/>
+              </g>
+
+              <!-- Cistern Storage Tank Assembly -->
+              <g id="svg-cistern">
+                <!-- Foundation Plinth -->
+                <rect x="380" y="282" width="220" height="12" fill="#94A3B8" stroke="#475569" stroke-width="1.5"/>
+                <text x="490" y="291" font-family="'Inter', sans-serif" font-size="8" font-weight="600" fill="#FFFFFF" text-anchor="middle">MASONRY REINFORCED PLINTH</text>
+
+                <!-- Cistern Outer Shell (Translucent) -->
+                <rect x="390" y="120" width="200" height="162" rx="8" fill="#F0F9FF" fill-opacity="0.6" stroke="#0369A1" stroke-width="3"/>
+                <!-- Tank Rim & Cover Manhole -->
+                <rect x="460" y="114" width="60" height="6" rx="2" fill="#0369A1"/>
+                <text x="490" y="110" font-family="'Inter', sans-serif" font-size="9" font-weight="700" fill="#0369A1" text-anchor="middle">CISTERN (<tspan id="svg-tank-cap-text">25.0</tspan> kL)</text>
+
+                <!-- Animated Water Body inside Cistern -->
+                <!-- Default height = 110px out of 160px max fill -->
+                <rect id="svg-tank-water" x="392" y="170" width="196" height="110" rx="4" fill="url(#tankWaterGrad)" style="transition: y 0.5s ease-out, height 0.5s ease-out;"/>
+
+                <!-- Water Level Indicator Line & Readout inside Tank -->
+                <g id="svg-tank-gauge">
+                  <line id="svg-water-level-line" x1="392" y1="170" x2="588" y2="170" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="3 2"/>
+                  <!-- Digital Fill Tag -->
+                  <rect id="svg-gauge-box" x="430" y="180" width="120" height="24" rx="4" fill="#0F172A" fill-opacity="0.85"/>
+                  <text id="svg-tank-readout-text" x="490" y="196" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">18,500 L (74%)</text>
+                </g>
+
+                <!-- Overflow Pipe at Top Right -->
+                <path d="M 590 135 L 630 135 L 630 270" fill="none" stroke="#64748B" stroke-width="5"/>
+                <text x="615" y="128" font-family="'Inter', sans-serif" font-size="8" font-weight="600" fill="#64748B">OVERFLOW</text>
+                <!-- Overflow discharge stream (visible when overflow > 0) -->
+                <line id="svg-overflow-stream" x1="630" y1="270" x2="630" y2="290" stroke="#0284C7" stroke-width="4" stroke-dasharray="2 2" opacity="0"/>
+                <!-- Overflow Soak Pit -->
+                <rect x="618" y="290" width="24" height="15" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <text x="630" y="318" font-family="'Inter', sans-serif" font-size="8" fill="#64748B" text-anchor="middle">SOAK PIT</text>
+              </g>
+
+              <!-- Supply Pipe to School WASH Tap Stand -->
+              <g id="svg-tap-stand">
+                <!-- Delivery Pipe from Tank Base -->
+                <path d="M 590 265 L 690 265 L 690 210 L 720 210" fill="none" stroke="#0284C7" stroke-width="4"/>
+                
+                <!-- Tap Stand Structure -->
+                <rect x="715" y="210" width="10" height="80" fill="#94A3B8" stroke="#475569" stroke-width="1.5"/>
+                <!-- Faucet Brass Spigot -->
+                <path d="M 720 210 L 736 210 L 736 218" fill="none" stroke="#B45309" stroke-width="3"/>
+                <polygon points="733,218 739,218 736,222" fill="#B45309"/>
+                
+                <!-- Handwashing Basin -->
+                <path d="M 720 250 L 755 250 L 750 262 L 725 262 Z" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5"/>
+                <text x="736" y="200" font-family="'Inter', sans-serif" font-size="9" font-weight="700" fill="#0369A1" text-anchor="middle">WASH TAP</text>
+
+                <!-- Water Stream from Tap (Active during regular supply) -->
+                <line id="svg-tap-stream" x1="736" y1="222" x2="736" y2="250" stroke="#38BDF8" stroke-width="2.5" opacity="1"/>
+
+                <!-- Low Water / Shortage Warning Sign -->
+                <g id="svg-shortage-alert" transform="translate(715, 150)" opacity="0">
+                  <polygon points="20,0 40,32 0,32" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.5"/>
+                  <text x="20" y="26" font-family="'Inter', sans-serif" font-size="16" font-weight="900" fill="#B91C1C" text-anchor="middle">!</text>
+                  <text x="20" y="44" font-family="'Inter', sans-serif" font-size="8" font-weight="700" fill="#B91C1C" text-anchor="middle">DRY DEFICIT</text>
+                </g>
+              </g>
+
+            </svg>
+          </div>
+
+          <!-- Playback Strip & Scrubber Controls -->
+          <div class="playback-strip">
+            <div class="playback-controls-row">
+              <div class="playback-btn-group">
+                <button id="btn-playback-toggle" class="btn btn-primary" type="button" aria-label="Play full year animation">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                  </svg>
+                  Play Full Year (Jan–Dec)
+                </button>
+                <button id="btn-playback-reset" class="btn" type="button" aria-label="Reset animation to January">
+                  Reset (Jan)
+                </button>
+              </div>
+
+              <div class="scrubber-group">
+                <label for="slider-month-scrubber" style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">
+                  Scrub Month:
+                </label>
+                <input id="slider-month-scrubber" class="scrubber-slider" type="range" min="1" max="12" step="1" value="8" aria-label="Select month 1 to 12">
+                <span id="badge-scrubber-month" class="month-badge">August</span>
+              </div>
+            </div>
+
+            <!-- Scrubber Live Stats Grid -->
+            <div class="scrubber-stats-grid">
+              <div class="stat-item">
+                <span>Month Rainfall:</span>
+                <span id="stat-month-rain" class="tabular">220.0 mm</span>
+              </div>
+              <div class="stat-item">
+                <span>End Storage:</span>
+                <span id="stat-month-storage" class="tabular">25,000 L (100%)</span>
+              </div>
+              <div class="stat-item">
+                <span>Month Overflow:</span>
+                <span id="stat-month-overflow" class="tabular">42,300 L</span>
+              </div>
+              <div class="stat-item">
+                <span>WASH Shortage:</span>
+                <span id="stat-month-shortage" class="tabular">0 days (Full Service)</span>
+              </div>
+            </div>
+
+            <p id="text-month-insight" style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+              Peak monsoon month: Rooftop inflow exceeds daily student WASH consumption, filling the cistern to 100% capacity and spilling excess to the soak pit.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Before vs. After Parallel Impact Card -->
+        <div class="comparison-card">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <h2>Before-vs-After Resilience Impact Analysis</h2>
+              <p>Comparing baseline water vulnerability against rainwater harvesting and conservation compounding</p>
+            </div>
+          </div>
+
+          <div class="comparison-list">
+            <!-- Row 1: Baseline -->
+            <div class="comparison-row">
+              <div class="row-top">
+                <span class="state-title">
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#94A3B8;"></span>
+                  1. Baseline (No Rainwater Harvesting)
+                </span>
+                <span class="state-metrics tabular">0% Met (0 Covered Days)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar bar-none" style="width: 0%;"></div>
+              </div>
+              <div class="row-footer">
+                <span>100% reliance on offsite groundwater pumping or costly municipal water tankers</span>
+                <span style="color: var(--accent-red); font-weight: 600;">High Vulnerability</span>
+              </div>
+            </div>
+
+            <!-- Row 2: Rainwater Only -->
+            <div class="comparison-row active-state" id="row-rainwater-only">
+              <div class="row-top">
+                <span class="state-title">
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--accent-water-light);"></span>
+                  2. Rainwater Harvesting System Only
+                </span>
+                <span class="state-metrics tabular" id="metrics-rainwater-only">82.4% Met (214 Covered Days)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar bar-rainwater" id="bar-rainwater-only" style="width: 82.4%;"></div>
+              </div>
+              <div class="row-footer">
+                <span id="sub-rainwater-only">+268,000 Liters usable rainwater delivered</span>
+                <span style="color: var(--accent-water); font-weight: 600;">Standard RWH</span>
+              </div>
+            </div>
+
+            <!-- Row 3: Rainwater + Conservation -->
+            <div class="comparison-row" id="row-conservation-pack">
+              <div class="row-top">
+                <span class="state-title">
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--accent-teal);"></span>
+                  3. Rainwater Harvesting + WASH Conservation
+                </span>
+                <span class="state-metrics tabular" id="metrics-conservation-pack">94.8% Met (246 Covered Days)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar bar-conservation" id="bar-conservation-pack" style="width: 94.8%;"></div>
+              </div>
+              <div class="row-footer">
+                <span id="sub-conservation-pack">+32 extra dry-season school days secured via low-flow aerators & leak audits</span>
+                <span style="color: var(--accent-teal); font-weight: 600;">Maximum Resilience</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Tabbed Charts Card -->
+        <div class="charts-card">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <h2>Hydrological Engineering Charts</h2>
+              <p>Dual-axis monthly dynamic storage balance and multi-tank capacity optimization curve</p>
+            </div>
+            <nav class="tab-nav" role="tablist" aria-label="Dashboard Chart Views">
+              <button id="tab-dynamics-btn" class="tab-btn active" role="tab" aria-selected="true" aria-controls="pane-dynamics" type="button">
+                12-Month Storage & Rain Dynamics
+              </button>
+              <button id="tab-optimizer-btn" class="tab-btn" role="tab" aria-selected="false" aria-controls="pane-optimizer" type="button">
+                Tank Sizing Optimizer (Elbow)
+              </button>
+            </nav>
+          </div>
+
+          <!-- Tab Pane 1: 12-Month Dynamics -->
+          <div id="pane-dynamics" class="tab-pane" role="tabpanel" aria-labelledby="tab-dynamics-btn">
+            <div class="chart-wrapper">
+              <canvas id="chart-dynamics" role="img" aria-label="Dual axis chart displaying monthly rainfall bars and end-of-month cistern water storage curve."></canvas>
+            </div>
+            <div class="chart-summary-note" id="text-dynamics-summary">
+              Analyzing monthly storage fluctuations against school WASH demand...
+            </div>
+          </div>
+
+          <!-- Tab Pane 2: Tank Size Optimizer -->
+          <div id="pane-optimizer" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-optimizer-btn">
+            <div class="optimizer-callout">
+              <div class="optimizer-text">
+                <h4 id="optimizer-recommendation-title">Recommended Tank: 25,000 L (25.0 kL)</h4>
+                <p id="optimizer-recommendation-desc">Provides 88.4% water coverage without wasteful over-sizing.</p>
+              </div>
+              <button id="btn-apply-optimal-tank" class="btn btn-primary" type="button">
+                Apply Recommended Tank (25,000 L)
+              </button>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="chart-optimizer" role="img" aria-label="Tank capacity sweep chart showing diminishing returns on water demand coverage."></canvas>
+            </div>
+            <div class="chart-summary-note" id="text-optimizer-note">
+              Diminishing returns principle: Increasing cistern volume past the elbow point captures little additional dry-season water because the dry period lacks recharge rainfall.
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- Accessible Methodology, Assumptions & Limitations Modal -->
+  <div id="modal-methodology" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title">RoofWell Hydrological Methodology & Standards</h3>
+        <button id="btn-close-modal" class="modal-close-btn" type="button" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-content">
+        <h4>1. Governing Hydrological Equations</h4>
+        <p>RoofWell implements daily mass-balance modeling governed by standard civil engineering identities:</p>
+        
+        <div class="equation-box">
+          P_eff(t) = max(0, [P_rain(t) × (1 - Drought)] - F_flush)<br>
+          V_in(t)  = A_roof × P_eff(t) × C_runoff [Liters]<br>
+          S_temp   = S(t-1) + V_in(t)<br>
+          V_over(t)= max(0, S_temp - V_tank)<br>
+          S_avail  = min(V_tank, S_temp)<br>
+          V_serv(t)= min(S_avail, D_school(t))<br>
+          S(t)     = S_avail - V_serv(t)
+        </div>
+
+        <h4>2. Runoff Coefficients (C_runoff)</h4>
+        <p>Impermeability and retention factors based on Bureau of Indian Standards (BIS 15797:2008) and the Texas Manual on Rainwater Harvesting:</p>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Catchment Material</th>
+              <th>Runoff Coefficient (C<sub>r</sub>)</th>
+              <th>Typical Application</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Corrugated Metal / GI Sheet</td>
+              <td class="tabular">0.85</td>
+              <td>Rural school pitched roofs</td>
+            </tr>
+            <tr>
+              <td>Reinforced Cement Concrete (RCC)</td>
+              <td class="tabular">0.80</td>
+              <td>Flat urban school rooftops</td>
+            </tr>
+            <tr>
+              <td>Clay / Terracotta Tiles</td>
+              <td class="tabular">0.75</td>
+              <td>Pitched heritage school blocks</td>
+            </tr>
+            <tr>
+              <td>Gravel / Built-Up Asphalt</td>
+              <td class="tabular">0.60</td>
+              <td>Rough flat roofs</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4>3. School Water Resilience Index (0–100)</h4>
+        <p>A deterministic composite index reflecting real-world WASH operational requirements:</p>
+        <div class="equation-box">
+          Resilience Score = 0.55 × Coverage(%) + 0.25 × Reliability(%) + 0.20 × Utilization(%)
+        </div>
+        <ul style="padding-left: 1.25rem; font-size: 0.75rem; margin-top: 0.25rem;">
+          <li><strong>Coverage (55% weight):</strong> Percentage of annual school WASH volumetric demand satisfied by rainwater.</li>
+          <li><strong>Reliability (25% weight):</strong> Fraction of active school days with 100% adequate water supply.</li>
+          <li><strong>Utilization (20% weight):</strong> Efficiency with which harvested roof water is used rather than spilled to overflow.</li>
+        </ul>
+
+        <h4>4. Data Sources & Attributions</h4>
+        <p>
+          Historical daily precipitation is queried from <strong>Open-Meteo ERA5 Reanalysis Archive</strong> (Copernicus Climate Change Service ECMWF). Offline baseline data incorporates peer-reviewed 30-year climatological normals. Geolocation tiles and markers provided by <strong>OpenStreetMap</strong> and <strong>Leaflet</strong>.
+        </p>
+
+        <h4>5. Structural & Health Limitations (Critical Disclaimers)</h4>
+        <div class="disclaimer-box">
+          <strong>Engineering & Potability Notices:</strong>
+          <ul style="padding-left: 1rem; margin-top: 0.35rem; line-height: 1.45;">
+            <li><strong>Water Quality:</strong> Raw rooftop water is non-potable by default. For student drinking water, dual-stage sediment filtration and chlorination or UV disinfection are mandatory.</li>
+            <li><strong>Structural Foundation:</strong> Water weighs 1,000 kg per m³ (1 Metric Ton per 1,000 Liters). Foundation soil bearing capacity and roof slab load must be inspected by a certified structural engineer before installing heavy tanks.</li>
+            <li><strong>Climate Variability:</strong> Historical ERA5 reanalysis data models past performance and does not constitute a deterministic weather forecast. Schools in drought-prone areas must retain emergency backup connections.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Clean Print Proposal Container -->
+  <section id="print-report" aria-label="Printed Project Proposal Report">
+    <div class="print-header">
+      <div>
+        <h1>RoofWell — School WASH Resilience Proposal</h1>
+        <p>Rooftop Rainwater Harvesting Engineering Report & Implementation Plan</p>
+      </div>
+      <div style="text-align: right;">
+        <p style="font-size: 11pt; font-weight: bold; color: #0369A1;">SDG 6.1, 6.2 & SDG 4.a</p>
+        <p id="print-date">Generated on: November 2026</p>
+      </div>
+    </div>
+
+    <div class="print-meta-grid">
+      <div>
+        <strong>School Facility:</strong><br>
+        <span id="print-school-name">Jaipur Govt. School</span><br>
+        <span id="print-school-coords" style="font-size: 8pt; color: #64748B;">Lat: 26.9124, Lon: 75.7873</span><br>
+        <span style="font-size: 8pt; color: #0369A1;" id="print-climate-zone">Semi-Arid Monsoon</span>
+      </div>
+      <div>
+        <strong>Catchment & Storage:</strong><br>
+        Roof Area: <span id="print-roof-area">400 m²</span> (<span id="print-roof-type">Metal</span>)<br>
+        Cistern Capacity: <span id="print-tank-cap">25,000 L</span><br>
+        First-Flush Diverter: <span id="print-flush-depth">1 mm</span>
+      </div>
+      <div>
+        <strong>School Demand & Source:</strong><br>
+        Students: <span id="print-students">250</span> persons (<span id="print-daily-demand">5 L/person/day</span>)<br>
+        Data Engine: <span id="print-data-source">Open-Meteo ERA5 Reanalysis</span><br>
+        Annual Rain: <span id="print-annual-rain">637 mm/yr</span>
+      </div>
+    </div>
+
+    <h2 class="print-section-title">1. Hydrological Performance Summary</h2>
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th>Resilience Metric</th>
+          <th>Modeled Value</th>
+          <th>Engineering Interpretation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Water Resilience Score</td>
+          <td><strong id="print-score">88 / 100</strong></td>
+          <td id="print-score-rating">High dry-season resilience and reliable coverage</td>
+        </tr>
+        <tr>
+          <td>School Days Fully Supplied</td>
+          <td id="print-days">228 / 260 days (87.7%)</td>
+          <td>Zero water shortages during active school sessions</td>
+        </tr>
+        <tr>
+          <td>Annual Rainwater Harvested & Served</td>
+          <td id="print-harvested">285,000 Liters</td>
+          <td>Replaces 87.7% of offsite groundwater tanker requirements</td>
+        </tr>
+        <tr>
+          <td>Annual Cistern Overflow Spilled</td>
+          <td id="print-overflow">42,500 Liters</td>
+          <td>Diverted to groundwater recharge soak pit</td>
+        </tr>
+        <tr>
+          <td>First-Flush Contaminants Diverted</td>
+          <td id="print-flush">4,200 Liters</td>
+          <td>Protects cistern hygiene by discarding initial roof wash-off</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 class="print-section-title">2. Before-vs-After Comparison</h2>
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th>System Configuration</th>
+          <th>Annual Demand Met</th>
+          <th>Covered School Days</th>
+          <th>Operational Impact</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Baseline (No Rainwater Catchment)</td>
+          <td>0% (0 L)</td>
+          <td>0 Days</td>
+          <td>Total vulnerability to dry-season groundwater depletion</td>
+        </tr>
+        <tr>
+          <td>Rooftop Rainwater System Only</td>
+          <td id="print-row-rwh-pct">82.4%</td>
+          <td id="print-row-rwh-days">214 Days</td>
+          <td>Substantial water independence for school terms</td>
+        </tr>
+        <tr>
+          <td>Rainwater + WASH Conservation (-15%)</td>
+          <td id="print-row-cons-pct">94.8%</td>
+          <td id="print-row-cons-days">246 Days</td>
+          <td>Maximum resilience: extends water supply into late dry season</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 class="print-section-title">3. Cistern Sizing Optimization & Climate Stress-Test</h2>
+    <div style="background: #F8FAFC; border: 1pt solid #CBD5E1; padding: 8pt 10pt; margin-bottom: 12pt; font-size: 8.5pt; line-height: 1.45;">
+      <p style="margin-bottom: 4pt;">
+        <strong>Optimal Tank Recommendation:</strong> <span id="print-opt-tank">25,000 L</span> — <span id="print-opt-desc">Provides balanced dry-season coverage without over-building.</span>
+      </p>
+      <p>
+        <strong>Climate Stress-Test Status:</strong> <span id="print-drought-status">Baseline 365-day historical precipitation evaluated.</span>
+      </p>
+    </div>
+
+    <h2 class="print-section-title">4. Practical School WASH Implementation Checklist</h2>
+    <ul class="print-checklist">
+      <li>Inspect and level rooftop gutters (minimum 1:100 slope to downspout)</li>
+      <li>Install stainless steel mesh gutter leaf screens at downspout inlets</li>
+      <li>Construct vertical first-flush diverter pipe (1–2 mm diversion capacity)</li>
+      <li>Construct reinforced concrete plinth (certified for 1 ton/1,000 L load)</li>
+      <li>Install food-grade UV-stabilized polyethylene or sealed masonry cistern</li>
+      <li>Route overflow pipe to a gravel-filled groundwater recharge soak pit</li>
+      <li>Fit dual-stage sediment cartridge filters and chlorine dosing point</li>
+      <li>Install push-taps or low-flow aerators on student handwashing stands</li>
+      <li>Establish Student WASH Green Club for weekly gutter & tap audits</li>
+    </ul>
+
+    <h2 class="print-section-title">5. Critical Engineering & Health Limitations</h2>
+    <div style="font-size: 8pt; color: #475569; line-height: 1.4; margin-bottom: 16pt;">
+      <p>• <strong>Water Quality Notice:</strong> Raw rooftop catchment is non-potable by default. Secondary sediment filtration and disinfection (chlorination or UV) are mandatory before student consumption.</p>
+      <p>• <strong>Structural Foundation Load:</strong> Water weighs 1 Metric Ton per 1,000 Liters. Foundation plinth soil bearing capacity must be certified by a licensed civil/structural engineer.</p>
+      <p>• <strong>Climate Variability:</strong> Historical reanalysis modeling provides hydrological guidance and is not a weather forecast. Emergency backup connections should always be maintained.</p>
+    </div>
+
+    <div class="print-signatures">
+      <div>
+        <p><strong>School Principal / Facility Administrator:</strong></p>
+        <div class="sign-line">Signature & Date:</div>
+      </div>
+      <div>
+        <p><strong>WASH Engineer / Implementing Partner:</strong></p>
+        <div class="sign-line">Signature & Date:</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- External Library CDNs -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Application Engine Scripts -->
+  <script src="./presets.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
